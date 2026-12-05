@@ -64,10 +64,11 @@ src/<modulo>/
 - **Framework API:** FastAPI
 - **Pruebas:** pytest + pytest-cov (cobertura objetivo ≥ 80%)
 - **CI/CD:** GitHub Actions
-- **Monitoreo/Logging:** Prometheus + Grafana (por definir en infraestructura)
+- **Frontend:** React + Vite + TypeScript + Tailwind CSS (`frontend/`)
+- **Monitoreo/Logging:** Prometheus + Grafana (pendiente, no implementado)
 - **Contenedores:** Docker / docker-compose
 
-## Patrones GoF planeados (mínimo 8, ≥2 por categoría)
+## Patrones GoF planeados al inicio (mínimo 8, ≥2 por categoría)
 
 Repartidos por dueño de módulo: cada integrante es responsable de 2 módulos
 completos (dominio, aplicación, infraestructura, interfaces, pruebas y
@@ -84,7 +85,7 @@ documentación de esos módulos).
 | Comportamiento | Chain of Responsibility | `tracking` | Validación de eventos de la cadena de suministro | Julián Niño |
 | Comportamiento | Command | `forecasting` | Encapsular operaciones de generación/recálculo de pronósticos | Julián Niño |
 
-(Sujeto a ajuste conforme avance el diseño; se documentará en UML y ADRs.)
+(Esta fue la tabla inicial. El estado final, con 19 patrones aplicados, está al final de este documento.)
 
 ### Dueños de módulo
 
@@ -99,15 +100,45 @@ Cada quien abre sus propias ramas `feature/<modulo>-...` desde `develop` para
 trabajar en sus módulos, pero cualquiera puede hacer PR de revisión sobre el
 módulo del otro.
 
-## Cómo ejecutar (en construcción)
+## Cómo ejecutar
+
+El sistema tiene dos partes: la API (FastAPI, puerto 8000) y la interfaz
+(React, puerto 5173).
+
+### Opción A — Docker (todo de una vez)
+
+```bash
+docker compose up --build
+```
+
+Levanta Postgres, la API y la interfaz. Abre <http://localhost:5173>.
+
+### Opción B — En local
+
+API:
 
 ```bash
 python -m venv .venv
-source .venv/bin/activate
+source .venv/bin/activate        # en Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-cp .env.example .env  # completar DATABASE_URL y JWT_SECRET_KEY reales
+cp .env.example .env             # completar DATABASE_URL y JWT_SECRET_KEY reales
 uvicorn src.main:app --reload
 ```
+
+Interfaz, en otra terminal:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Abre <http://localhost:5173> e inicia sesión con el usuario sembrado
+(`admin` / `admin123`) o crea una cuenta desde la misma pantalla. La
+documentación interactiva de la API está en <http://127.0.0.1:8000/docs>.
+
+Si la API corre en otra dirección, indícala en `frontend/.env` con
+`VITE_API_URL` (ver `frontend/.env.example`).
 
 ### Configuración (variables de entorno)
 
@@ -121,6 +152,8 @@ para el listado completo:
 | `JWT_SECRET_KEY` | Clave para firmar/verificar los JWT | Clave de desarrollo, **no usar en producción** |
 | `JWT_ALGORITHM` | Algoritmo de firma JWT | `HS256` |
 | `JWT_EXPIRE_MINUTES` | Minutos de expiración del token | `60` |
+| `CORS_ORIGINS` | Orígenes del frontend autorizados, separados por coma | `http://localhost:5173,http://127.0.0.1:5173` |
+| `ALLOW_REGISTRATION` | Permite crear cuentas con `POST /register` | `true` |
 
 Para usar una base de datos en la nube (Neon, Supabase, etc.) en vez de una
 instalación local de Postgres, solo hay que definir `DATABASE_URL` en el
@@ -131,6 +164,10 @@ código (Singleton `DatabaseConnection`) no cambia.
 
 ```bash
 pytest --cov=src --cov-report=term-missing
+```
+
+```bash
+cd frontend && npm test
 ```
 
 ## Estructura de commits
@@ -464,3 +501,242 @@ implementa 4: Singleton, Factory Method, Abstract Factory y Builder.
 **Alternativa a futuro:** si `logistics` llegara a necesitar generar rutas
 recurrentes a partir de una plantilla base con pequeñas variaciones, Prototype
 sería el candidato natural para esa extensión.
+
+---
+
+## Semana 5 — Patrones estructurales
+
+Implementados en el commit `91fd5d5` (PR #10, Julián Niño). Los patrones están
+en el código; las pruebas automáticas y esta documentación se agregaron
+después, en la rama `fix/revision-patrones-estructurales`.
+
+### Decorator — `forecasting`
+- `src/forecasting/domain/forecast_report.py`: `ForecastReport` (componente) y
+  `BaseForecastReport` (componente concreto).
+- `src/forecasting/domain/report_decorators.py`: `ConfidenceIntervalDecorator`
+  (intervalo de ±10 %) y `TrendAnnotationDecorator` (`alza` con 3 o más
+  eventos, `insuficientes datos` en caso contrario). Se pueden apilar en
+  cualquier orden.
+- `src/forecasting/application/generate_forecast_report.py`: lee los eventos
+  del producto desde el puerto de `tracking` y arma el reporte decorado.
+- `GET /forecasting/reports/{product_id}`.
+
+> **Nota:** la demanda base es una **estimación simulada** (`nº de eventos × 12.5`),
+> no un modelo predictivo real. Sirve para demostrar el patrón; el modelo real
+> queda pendiente.
+
+### Adapter + Bridge — `iot`
+- **Adapter:** `SensorDataPort` (Target) en `src/iot/domain/`,
+  `VendorATemperatureClient` (Adaptee, simulado) y `VendorATemperatureAdapter`
+  en `src/iot/infrastructure/`. Normaliza el payload del fabricante
+  (`sensorId`/`tempC`) a un `SensorReading` común.
+- **Bridge:** `NotificationDispatcher` (Abstraction: `Urgent...` y `Routine...`)
+  delega el envío en un `NotificationChannel` (Implementor: `MqttChannel` y
+  `WebhookChannel`). La urgencia y el canal varían de forma independiente.
+  El Bridge **no estaba** en la tabla de patrones planeados (tampoco el Composite).
+- `src/iot/application/ingest_sensor_reading.py`: encadena Adapter →
+  Factory Method + Abstract Factory (tracking) → Bridge.
+- `POST /iot/sensors/{vendor}/ingest` con `vendor` = `a` o `a-faulty`
+  (este último simula una lectura de -60 °C, rechazada con `400`).
+
+```bash
+POST http://127.0.0.1:8000/iot/sensors/a/ingest
+Content-Type: application/json
+
+{ "product_id": "PROD-001", "stage": "transporte" }
+```
+
+### Composite — `logistics`
+- `src/logistics/domain/route_component.py` (componente), `route_leaf.py`
+  (`SingleRoute`, hoja) y `route_corridor.py` (`RouteCorridor`, compuesto, que
+  puede contener rutas u otros corredores).
+- `POST /logistics/corridors` agrupa rutas ya creadas y suma su distancia.
+
+```bash
+POST http://127.0.0.1:8000/logistics/corridors
+Content-Type: application/json
+
+{ "name": "Corredor Norte", "route_ids": [1, 2] }
+```
+
+### Cambios de la revisión
+- `tracking`: `SensorEventValidator` ahora rechaza temperaturas menores a
+  -50 con unidad `°C` **o** `C` (antes solo `°C`, con una condición redundante).
+  La regla se aplica por unidad, no por `sensor_type`.
+- `iot`: la clase de despacho urgente se llama `UrgentNotificationDispatcher`;
+  `NotificationDispatcher` es abstracta.
+- Los mensajes de Decorator, Adapter, Bridge y Composite usan `logging` en vez
+  de `print` (los `[ABSTRACT FACTORY]` de la semana 4 siguen usando `print`).
+
+### Pendiente
+- Observer (`iot`), Strategy (`logistics`), Chain of Responsibility
+  (`tracking`) y Command (`forecasting`).
+- Los endpoints nuevos de `iot` y `logistics` tampoco exigen JWT (el de
+  `forecasting` sí, desde la semana 10: ver Proxy más abajo).
+
+
+---
+
+## Semanas 9 y 10 — Facade, Flyweight y Proxy
+
+Los diagramas UML de los siete patrones estructurales están en
+[`docs/uml/`](docs/uml/) (fuentes `.puml` y PNG). El documento técnico
+actualizado es [`docs/semana_10.docx`](docs/semana_10.docx), y las decisiones
+de diseño están en
+[`docs/adr/0002-patrones-estructurales.md`](docs/adr/0002-patrones-estructurales.md).
+
+### Facade — módulo `products` (semana 9)
+- `src/products/application/product_overview_facade.py`: `ProductOverviewFacade`
+  combina el historial de `tracking` y el reporte de `forecasting` en una sola
+  llamada. Depende de los puertos `TrackingEventRepository` y
+  `ForecastReportService`, no de clases concretas.
+- `src/products/interfaces/api.py`: `GET /products/{product_id}/overview`
+  (requiere JWT, ver Proxy).
+- No incluye rutas de `logistics`: una `DistributionRoute` no guarda
+  `product_id`, así que no hay relación que consultar.
+
+### Flyweight — módulo `logistics` (semana 10)
+- `src/logistics/domain/vehicle_type.py`: `VehicleType` (inmutable) y
+  `VehicleTypeFactory`, que entrega siempre la misma instancia para cada tipo
+  del catálogo (`camion_estandar`, `moto_express`, `furgon_refrigerado`).
+- `DistributionRoute.vehicle` devuelve el flyweight de su tipo de vehículo, y
+  la respuesta de las rutas agrega el campo `refrigerated`.
+- **Aplicabilidad limitada:** el ahorro de memoria es pequeño porque el
+  sistema no maneja millones de rutas; se implementa porque el tipo de
+  vehículo es estado inmutable repetido y avanza el catálogo pendiente.
+- Los códigos fuera del catálogo (texto libre en rutas `custom`) **no** se
+  guardan en el pool, para que un cliente no pueda hacer crecer la memoria
+  enviando códigos distintos.
+
+### Proxy de protección — módulo `forecasting` (semana 10)
+- `src/forecasting/domain/report_service.py`: `ForecastReportService` (Subject)
+  y `ForecastAccessDenied`.
+- `src/forecasting/application/authorized_forecast_report_proxy.py`:
+  `AuthorizedForecastReportProxy` valida el JWT con `JWTManager` y solo
+  entonces delega en `GenerateForecastReportUseCase` (RealSubject).
+- **Cambio de comportamiento:** `GET /forecasting/reports/{product_id}` y
+  `GET /products/{product_id}/overview` ahora exigen
+  `Authorization: Bearer <token>` (se obtiene en `POST /login`) y responden
+  `401` si falta o es inválido.
+- Se evaluó un Proxy de caché, pero se eligió el de protección porque cierra el
+  pendiente de seguridad ya registrado.
+- **Ojo:** `POST /login` responde `409` si el usuario ya tiene una sesión
+  vigente, y todavía no existe logout. Si pierdes el token, hay que esperar a
+  que expire (60 min por defecto) para iniciar sesión de nuevo.
+
+```bash
+POST http://127.0.0.1:8000/login
+{ "username": "admin", "password": "admin123" }
+
+GET http://127.0.0.1:8000/products/PROD-001/overview
+Authorization: Bearer <access_token>
+```
+
+### Pendiente
+- Patrones de comportamiento: Strategy (`logistics`), Observer (`iot`),
+  Chain of Responsibility (`tracking`) y Command (`forecasting`).
+- Proteger con JWT los endpoints de `tracking`, `logistics` e `iot`.
+- Persistir el catálogo de tipos de vehículo.
+
+---
+
+## Semanas 11 a 15 — Patrones de comportamiento, frontend y Docker
+
+Con esta entrega el sistema aplica **19 de los 23 patrones GoF**. Las
+decisiones, incluidos los cuatro que no aplican, están en
+[`docs/adr/0003-patrones-de-comportamiento.md`](docs/adr/0003-patrones-de-comportamiento.md);
+los diagramas, en [`docs/uml/`](docs/uml/) (fuentes `.puml` y PNG), y el
+documento técnico de la entrega, en [`docs/semana_15.docx`](docs/semana_15.docx).
+
+| Categoría | Aplicados | No aplican |
+|---|---|---|
+| Creacionales | Singleton, Factory Method, Abstract Factory, Builder | Prototype |
+| Estructurales | Adapter, Bridge, Composite, Decorator, Facade, Flyweight, Proxy | — |
+| De comportamiento | Chain of Responsibility, Command, Iterator, Memento, Observer, State, Strategy, Template Method | Interpreter, Mediator, Visitor |
+
+### Chain of Responsibility — `tracking`
+- `src/tracking/domain/validation_chain.py`: `EventValidationHandler` y cuatro
+  eslabones (campos requeridos → texto no vacío → identificador de producto →
+  lectura finita). El primero que falla corta la cadena.
+- `RegisterTrackingEventUseCase` pasa los datos crudos por la cadena antes de
+  crear el evento con el Factory Method.
+- Nuevo `GET /tracking/events?limit=N`: últimos eventos de todos los productos.
+
+### Strategy, State e Iterator — `logistics`
+- **Strategy:** `src/logistics/domain/route_optimization.py`. `RoutePlanner`
+  (contexto) delega el orden de las paradas en `KeepOrderStrategy`,
+  `NearestNeighborStrategy` o `TwoOptStrategy`. `POST /logistics/routes` acepta
+  `optimization` (`none`, `nearest_neighbor`, `two_opt`) y
+  `POST /logistics/optimizations/compare` aplica las tres a las mismas paradas.
+- Las distancias salen de un catálogo de 12 ciudades
+  (`GET /logistics/locations`) y son **en línea recta**, no por carretera.
+- **State:** `src/logistics/domain/route_state.py`. Una ruta nace
+  `planned` y pasa a `in_transit`, `delivered` o `cancelled` con
+  `POST /logistics/routes/{id}/transition`. Una acción que el estado no admite
+  responde `409`.
+- **Iterator:** `RouteLeafIterator` en `route_corridor.py` recorre en
+  profundidad las rutas de un corredor. `POST /logistics/corridors` ahora acepta
+  `sub_corridors` anidados (hasta 4 niveles).
+
+```bash
+POST http://127.0.0.1:8000/logistics/routes
+{ "route_type": "standard", "departure_date": "2026-11-20",
+  "stops": ["Bucaramanga", "Bogotá", "Girón", "Tunja"],
+  "optimization": "nearest_neighbor" }
+
+POST http://127.0.0.1:8000/logistics/routes/1/transition
+{ "action": "dispatch" }
+```
+
+### Template Method, Command y Memento — `forecasting`
+- **Template Method:** `src/forecasting/domain/forecast_models.py`.
+  `DemandForecastModel.forecast` fija los pasos; `MovingAverageModel`,
+  `ExponentialSmoothingModel` y `LinearTrendModel` aportan la estimación.
+- El historial de demanda se carga con `POST /forecasting/demand` (un valor por
+  producto y mes).
+- **Command:** `src/forecasting/application/forecast_commands.py`.
+  `POST /forecasting/commands` ejecuta `generate` o `recalculate`;
+  `POST /forecasting/commands/undo` deshace la última operación del producto y
+  `GET /forecasting/commands` devuelve la bitácora.
+- **Memento:** `ForecastPlan.create_memento()` / `restore()` en
+  `src/forecasting/domain/forecast_plan.py`. El recálculo guarda la instantánea
+  y deshacer la restaura.
+- El reporte (`GET /forecasting/reports/{id}`) usa el pronóstico del modelo si
+  existe y agrega el campo `source`. **Sin historial de demanda sigue siendo la
+  estimación simulada** (`nº de eventos × 12.5`).
+
+### Observer — `iot`
+- `src/iot/domain/sensor_observer.py`: `SensorReadingSubject` y `SensorObserver`.
+- `src/iot/application/monitoring.py`: tres observadores — `LiveFeedObserver`
+  (`GET /iot/readings/recent`), `ThresholdAlertObserver` (`GET /iot/alerts`;
+  temperatura de 2 a 30 °C, humedad de 20 a 80 %) y `DeviceRegistryObserver`
+  (`GET /iot/devices`).
+- Segundo fabricante: `VendorBHumidityAdapter` (vendor `b`).
+- `POST /iot/sensors/{vendor}/ingest` acepta `simulated_value` para elegir la
+  lectura del dispositivo simulado. **No hay hardware real.**
+
+### Catálogo de productos — `products`
+- `POST /products` y `GET /products`. El `code` es el `product_id` de los demás
+  módulos. Todavía no se valida que un evento apunte a un producto existente.
+
+### Sesión
+- **Cambio de comportamiento:** `tracking`, `logistics` e `iot` ahora exigen
+  `Authorization: Bearer <token>`.
+- **Cambio de comportamiento:** un nuevo `POST /login` reemplaza la sesión
+  anterior (antes respondía `409`).
+- Nuevos `POST /logout` y `GET /me`.
+- `POST /register` sigue abierto para la demostración. Con
+  `ALLOW_REGISTRATION=false` responde `403` y solo entran los usuarios que ya
+  existen.
+
+### Frontend
+Interfaz en `frontend/` (React, Vite, TypeScript, Tailwind) con las pantallas
+Panel, Productos, Seguimiento, Logística, Pronósticos, Monitoreo IoT y
+Patrones. Cada panel indica qué patrones lo respaldan. Decisiones visuales en
+[`DESIGN.md`](DESIGN.md).
+
+### Limitaciones conocidas
+- Las sesiones, la bitácora de comandos y el monitor de sensores viven en
+  memoria: se pierden al reiniciar la API y no funcionan con varios workers.
+- No hay límite de peticiones (rate limiting) ni migraciones con Alembic.
+- Monitoreo/logging con Prometheus y Grafana sigue sin implementar.
