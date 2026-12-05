@@ -37,3 +37,9 @@ Para ver las últimas entradas: `grep "^## \[" wiki/log.md | tail -5`.
 - Qué: `git push` de `fix/movil-responsive-y-wiki` rechazado con 403: la cuenta `dataglobaldev4` no tiene permiso de escritura en `janino9212/Patrones-Software`. Además, `gh` no está instalado en esta máquina. No se abrió el PR.
 - Archivos: ninguno.
 - Páginas wiki: log.
+
+## [2026-12-05] decision | Subir la rama con otra cuenta de GitHub
+- Quién: el usuario.
+- Qué: se eligió hacer push con otra cuenta del equipo en lugar de pedir acceso para `dataglobaldev4`. Se propone fijar el usuario solo en el remoto de este repo (`https://<usuario>@github.com/...`) para no tocar la credencial de `dataglobaldev4` que usan otros repos. El inicio de sesión lo hace el usuario.
+- Archivos: ninguno.
+- Páginas wiki: log.
