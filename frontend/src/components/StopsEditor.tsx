@@ -30,7 +30,7 @@ export function StopsEditor({ id, locations, stops, onChange, max = 25 }: StopsE
   };
 
   return (
-    <fieldset>
+    <fieldset className="min-w-0">
       <legend className="mb-1 text-[0.88rem] font-semibold">Paradas</legend>
       {stops.length > 0 && (
         <ol className="mb-2 divide-y divide-line rounded-control border border-line">

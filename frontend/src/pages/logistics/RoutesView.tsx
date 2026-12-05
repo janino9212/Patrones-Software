@@ -85,7 +85,7 @@ function CreateRouteForm({ locations, vehicles, onCreated }: CreateRouteFormProp
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      <fieldset>
+      <fieldset className="min-w-0">
         <legend className="mb-1 text-[0.88rem] font-semibold">Tipo de ruta</legend>
         <div className="flex flex-wrap gap-2">
           {ROUTE_TYPES.map((type) => {

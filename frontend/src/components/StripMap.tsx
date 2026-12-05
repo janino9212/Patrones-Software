@@ -47,16 +47,28 @@ export function StripMap({ stops, numbered = false, label }: StripMapProps) {
     <ol aria-label={label} className="flex overflow-x-auto pt-1 pb-2">
       {stops.map((stop, index) => {
         const state = stop.state ?? "done";
+        const next = stops[index + 1];
         return (
+          // Cada parada mide al menos lo que su nombre (no se encima con la
+          // vecina) y crece para llenar el panel; si no caben, el mapa se
+          // desplaza dentro del panel. Por eso cada parada dibuja su propio
+          // medio tramo a cada lado: la línea queda continua aunque las
+          // paradas tengan anchos distintos.
           <li
             key={`${stop.label}-${index}`}
-            className="relative flex min-w-[5.25rem] flex-1 flex-col items-center px-1 text-center"
+            className="relative flex min-w-[5.25rem] flex-[1_0_auto] flex-col items-center px-1.5 text-center"
             aria-current={state === "current" ? "step" : undefined}
           >
             {index > 0 && (
               <span
                 aria-hidden
-                className={`absolute top-[0.7rem] right-1/2 h-[4px] w-full -translate-y-1/2 ${SEGMENT_STYLES[state]}`}
+                className={`absolute top-[0.7rem] left-0 h-[4px] w-1/2 -translate-y-1/2 ${SEGMENT_STYLES[state]}`}
+              />
+            )}
+            {next && (
+              <span
+                aria-hidden
+                className={`absolute top-[0.7rem] left-1/2 h-[4px] w-1/2 -translate-y-1/2 ${SEGMENT_STYLES[next.state ?? "done"]}`}
               />
             )}
             <span
@@ -65,7 +77,7 @@ export function StripMap({ stops, numbered = false, label }: StripMapProps) {
               {numbered ? index + 1 : null}
             </span>
             <span
-              className={`mt-1.5 text-[0.86rem] leading-tight ${
+              className={`mt-1.5 text-[0.86rem] leading-tight whitespace-nowrap ${
                 state === "pending" ? "text-ink-soft" : "font-semibold text-ink"
               }`}
             >

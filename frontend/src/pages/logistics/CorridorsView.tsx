@@ -92,7 +92,7 @@ export function CorridorsView({ routes }: CorridorsViewProps) {
             </Field>
           </div>
 
-          <fieldset>
+          <fieldset className="min-w-0">
             <legend className="mb-1 text-[0.88rem] font-semibold">Dónde va cada ruta</legend>
             <ul className="divide-y divide-line rounded-control border border-line">
               {routes.map((route) => {
