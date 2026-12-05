@@ -31,3 +31,9 @@ Para ver las últimas entradas: `grep "^## \[" wiki/log.md | tail -5`.
 - Qué: rama `fix/movil-responsive-y-wiki` creada desde `main`, con dos commits: `fe01df6` (fix de móvil en el frontend) y `525252e` (wiki + `CLAUDE.md`). `scm_demo.db` (datos de prueba locales) quedó fuera. Sin push ni PR.
 - Archivos: los de los commits.
 - Páginas wiki: log.
+
+## [2026-12-05] cambio | Intento de PR bloqueado por permisos
+- Quién: Claude, a pedido del usuario.
+- Qué: `git push` de `fix/movil-responsive-y-wiki` rechazado con 403: la cuenta `dataglobaldev4` no tiene permiso de escritura en `janino9212/Patrones-Software`. Además, `gh` no está instalado en esta máquina. No se abrió el PR.
+- Archivos: ninguno.
+- Páginas wiki: log.
