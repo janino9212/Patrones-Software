@@ -1,0 +1,27 @@
+# Bitácora de interacciones
+
+Registro cronológico, solo se agrega al final. Formato en [`../CLAUDE.md`](../CLAUDE.md).
+Para ver las últimas entradas: `grep "^## \[" wiki/log.md | tail -5`.
+
+## [2026-12-05] ingesta | Creación de la wiki y del agente wiki-karpathy
+- Quién: Claude, a pedido del usuario.
+- Qué: revisión completa del repo (README, PRODUCT, DESIGN, ADR 0001–0003, CI, docker-compose, catálogo de patrones del frontend, historial de git hasta PR #13). No existía wiki ni agente; se crearon. Se verificaron endpoints y nombres de clases contra `src/`.
+- Archivos: `CLAUDE.md` (esquema y regla de registro), `.claude/agents/wiki-karpathy.md` (subagente; ojo: `.claude/` está en `.gitignore`, así que es local).
+- Páginas wiki: index, log, overview, arquitectura, patrones, decisiones, pendientes, historial, frontend, modulos/{shared,tracking,logistics,forecasting,iot,products}.
+
+## [2026-12-05] decision | El agente wiki-karpathy queda solo local
+- Quién: el usuario.
+- Qué: se decidió no versionar `.claude/agents/wiki-karpathy.md`; `.claude/` sigue en `.gitignore`. La wiki y `CLAUDE.md` sí se pueden versionar.
+- Archivos: ninguno (fuera de la wiki).
+- Páginas wiki: log, decisiones.
+
+## [2026-12-05] revision | Pruebas completas y ajustes de móvil antes de la presentación
+- Quién: Claude, a pedido del usuario (presentación el mismo día).
+- Qué:
+  - Repo al día: `main` = `origin/main` (022266e, PR #13); ninguna rama remota tiene commits fuera de `main`.
+  - Backend: 301 pruebas OK, cobertura 98 %. Frontend: 7 pruebas OK, `tsc` y `vite build` OK.
+  - Prueba de humo de 48 llamadas a la API (todos los módulos, incluidos 400/409/422/401 esperados): 0 fallos. Ejecutada con SQLite local (`DATABASE_URL=sqlite:///./scm_demo.db`) porque en esta máquina no hay Docker ni Postgres.
+  - Recorrido en el navegador en 1440 px: 9 vistas, formularios de Productos, Seguimiento, Logística (State), IoT (Observer + alerta) y Pronósticos (Command). Sin errores en consola.
+  - Móvil: corregido desborde horizontal en Logística › Corredores (`fieldset` sin `min-w-0`); mapa de línea (`StripMap`) con nombres de ciudades encimados; lista de eventos con código partido y fecha apretada. Verificado sin desbordes en 320, 375 y 768 px.
+- Archivos: `frontend/src/pages/logistics/CorridorsView.tsx`, `frontend/src/pages/logistics/RoutesView.tsx`, `frontend/src/components/StopsEditor.tsx`, `frontend/src/components/StripMap.tsx`, `frontend/src/components/EventList.tsx`. Sin commit.
+- Páginas wiki: log, frontend, pendientes.
