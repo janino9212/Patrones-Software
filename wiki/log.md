@@ -25,3 +25,9 @@ Para ver las últimas entradas: `grep "^## \[" wiki/log.md | tail -5`.
   - Móvil: corregido desborde horizontal en Logística › Corredores (`fieldset` sin `min-w-0`); mapa de línea (`StripMap`) con nombres de ciudades encimados; lista de eventos con código partido y fecha apretada. Verificado sin desbordes en 320, 375 y 768 px.
 - Archivos: `frontend/src/pages/logistics/CorridorsView.tsx`, `frontend/src/pages/logistics/RoutesView.tsx`, `frontend/src/components/StopsEditor.tsx`, `frontend/src/components/StripMap.tsx`, `frontend/src/components/EventList.tsx`. Sin commit.
 - Páginas wiki: log, frontend, pendientes.
+
+## [2026-12-05] cambio | Commit de arreglos de móvil y wiki
+- Quién: Claude, a pedido del usuario.
+- Qué: rama `fix/movil-responsive-y-wiki` creada desde `main`, con dos commits: `fe01df6` (fix de móvil en el frontend) y `525252e` (wiki + `CLAUDE.md`). `scm_demo.db` (datos de prueba locales) quedó fuera. Sin push ni PR.
+- Archivos: los de los commits.
+- Páginas wiki: log.
