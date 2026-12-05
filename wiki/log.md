@@ -49,3 +49,9 @@ Para ver las últimas entradas: `grep "^## \[" wiki/log.md | tail -5`.
 - Qué: se borraron del Administrador de credenciales de Windows `git:https://github.com` y `git:https://dataglobaldev4@github.com` (cuenta `dataglobaldev4`) para que el próximo push pida iniciar sesión con la cuenta correcta. Se conservaron las entradas de Visual Studio y de la API, que git no usa. Para volver a usar `dataglobaldev4` en otros repos basta con iniciar sesión de nuevo cuando git lo pida.
 - Archivos: ninguno.
 - Páginas wiki: log.
+
+## [2026-12-05] cambio | Rama subida a GitHub
+- Quién: Claude y el usuario (inicio de sesión con su cuenta en el navegador).
+- Qué: `git push -u origin fix/movil-responsive-y-wiki` correcto (`1289d2a`). El PR no se abrió desde aquí: no hay `gh` y el navegador integrado no tiene sesión en GitHub; queda para abrirlo desde la web.
+- Archivos: ninguno.
+- Páginas wiki: log.
