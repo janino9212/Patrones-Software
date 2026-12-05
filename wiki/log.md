@@ -43,3 +43,9 @@ Para ver las últimas entradas: `grep "^## \[" wiki/log.md | tail -5`.
 - Qué: se eligió hacer push con otra cuenta del equipo en lugar de pedir acceso para `dataglobaldev4`. Se propone fijar el usuario solo en el remoto de este repo (`https://<usuario>@github.com/...`) para no tocar la credencial de `dataglobaldev4` que usan otros repos. El inicio de sesión lo hace el usuario.
 - Archivos: ninguno.
 - Páginas wiki: log.
+
+## [2026-12-05] cambio | Credencial de git para github.com eliminada
+- Quién: Claude, a pedido del usuario.
+- Qué: se borraron del Administrador de credenciales de Windows `git:https://github.com` y `git:https://dataglobaldev4@github.com` (cuenta `dataglobaldev4`) para que el próximo push pida iniciar sesión con la cuenta correcta. Se conservaron las entradas de Visual Studio y de la API, que git no usa. Para volver a usar `dataglobaldev4` en otros repos basta con iniciar sesión de nuevo cuando git lo pida.
+- Archivos: ninguno.
+- Páginas wiki: log.
